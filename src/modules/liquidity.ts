@@ -8,6 +8,12 @@ import {
 import { LPPosition } from '../types/pool';
 import { PRECISION } from '../config';
 import { TransactionError, ValidationError } from '../errors';
+import {
+  validateAddress,
+  validatePositiveAmount,
+  validateNonNegativeAmount,
+  validateDistinctAddresses,
+} from '../utils/validation';
 
 /**
  * Liquidity module -- manages LP positions in CoralSwap pools.
@@ -30,6 +36,12 @@ export class LiquidityModule {
     tokenB: string,
     amountADesired: bigint,
   ): Promise<AddLiquidityQuote> {
+    // Validate inputs
+    validateAddress(tokenA, 'tokenA');
+    validateAddress(tokenB, 'tokenB');
+    validateDistinctAddresses(tokenA, tokenB, 'tokenA', 'tokenB');
+    validatePositiveAmount(amountADesired, 'amountADesired');
+
     const pairAddress = await this.client.getPairAddress(tokenA, tokenB);
 
     if (!pairAddress) {
@@ -77,6 +89,15 @@ export class LiquidityModule {
    * Execute an add-liquidity transaction via the Router.
    */
   async addLiquidity(request: AddLiquidityRequest): Promise<LiquidityResult> {
+    // Validate inputs
+    validateAddress(request.tokenA, 'tokenA');
+    validateAddress(request.tokenB, 'tokenB');
+    validateDistinctAddresses(request.tokenA, request.tokenB, 'tokenA', 'tokenB');
+    validatePositiveAmount(request.amountADesired, 'amountADesired');
+    validatePositiveAmount(request.amountBDesired, 'amountBDesired');
+    validateNonNegativeAmount(request.amountAMin, 'amountAMin');
+    validateNonNegativeAmount(request.amountBMin, 'amountBMin');
+
     const deadline = request.deadline ?? this.client.getDeadline();
 
     const op = this.client.router.buildAddLiquidity(
@@ -112,6 +133,14 @@ export class LiquidityModule {
    * Execute a remove-liquidity transaction via the Router.
    */
   async removeLiquidity(request: RemoveLiquidityRequest): Promise<LiquidityResult> {
+    // Validate inputs
+    validateAddress(request.tokenA, 'tokenA');
+    validateAddress(request.tokenB, 'tokenB');
+    validateDistinctAddresses(request.tokenA, request.tokenB, 'tokenA', 'tokenB');
+    validatePositiveAmount(request.liquidity, 'liquidity');
+    validateNonNegativeAmount(request.amountAMin, 'amountAMin');
+    validateNonNegativeAmount(request.amountBMin, 'amountBMin');
+
     const deadline = request.deadline ?? this.client.getDeadline();
 
     const op = this.client.router.buildRemoveLiquidity(

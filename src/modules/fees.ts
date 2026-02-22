@@ -1,6 +1,10 @@
 import { CoralSwapClient } from '../client';
 import { FeeEstimate } from '../types/fee';
 import { FeeState } from '../types/pool';
+import {
+  validateAddress,
+  validatePositiveAmount,
+} from '../utils/validation';
 
 /**
  * Fee module -- dynamic fee transparency and estimation.
@@ -20,6 +24,9 @@ export class FeeModule {
    * Get the current dynamic fee estimate for a pair.
    */
   async getCurrentFee(pairAddress: string): Promise<FeeEstimate> {
+    // Validate inputs
+    validateAddress(pairAddress, 'pairAddress');
+
     const pair = this.client.pair(pairAddress);
     const feeState = await pair.getFeeState();
 
@@ -65,6 +72,10 @@ export class FeeModule {
     pairAddress: string,
     amountIn: bigint,
   ): Promise<{ feeBps: number; feeAmount: bigint }> {
+    // Validate inputs
+    validateAddress(pairAddress, 'pairAddress');
+    validatePositiveAmount(amountIn, 'amountIn');
+
     const pair = this.client.pair(pairAddress);
     const feeBps = await pair.getDynamicFee();
     const feeAmount = (amountIn * BigInt(feeBps)) / BigInt(10000);

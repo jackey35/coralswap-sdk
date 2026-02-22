@@ -9,6 +9,12 @@ import {
   InsufficientLiquidityError,
   TransactionError,
 } from '../errors';
+import {
+  validateAddress,
+  validatePositiveAmount,
+  validateRange,
+  validateDistinctAddresses,
+} from '../utils/validation';
 
 /**
  * Swap module -- builds, quotes, and executes token swaps.
@@ -35,6 +41,16 @@ export class SwapModule {
    * Falls back to direct swap for a 2-token path or no path.
    */
   async getQuote(request: SwapRequest): Promise<SwapQuote> {
+    // Input validation
+    validatePositiveAmount(request.amount, 'amount');
+    validateAddress(request.tokenIn, 'tokenIn');
+    validateAddress(request.tokenOut, 'tokenOut');
+    validateDistinctAddresses(request.tokenIn, request.tokenOut, 'tokenIn', 'tokenOut');
+    
+    if (request.slippageBps !== undefined) {
+      validateRange(request.slippageBps, 'slippageBps', 0, 5000);
+    }
+
     const path = this.resolvePath(request);
 
     if (path.length < 2) {
